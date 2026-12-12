@@ -1,0 +1,27 @@
+name: iOS & visionOS CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  swiftpm-tests:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run LuminaKit unit tests
+        run: swift test --parallel
+
+  xcode-builds:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build iOS target
+        run: |
+          cd ios
+          xcodebuild build -project Lumina.xcodeproj -scheme Lumina -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO
+      - name: Build visionOS target
+        run: |
+          cd ios
+          xcodebuild build -project Lumina.xcodeproj -scheme LuminaVision -destination 'generic/platform=visionOS Simulator' CODE_SIGNING_ALLOWED=NO

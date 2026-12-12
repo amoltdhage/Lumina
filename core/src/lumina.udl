@@ -1,0 +1,122 @@
+namespace lumina {
+    [Throws=LuminaError]
+    string engine_version();
+};
+
+[Error]
+enum LuminaError {
+    "DatabaseError",
+    "EmbeddingError",
+    "InferenceError",
+    "SyncError",
+    "IngestError",
+    "NotFound",
+};
+
+enum NodeKind {
+    "Note",
+    "Pdf",
+    "Code",
+    "Audio",
+    "Web",
+    "Person",
+    "Concept",
+    "Synthesis",
+};
+
+enum EdgeKind {
+    "SemanticSimilarity",
+    "ExplicitLink",
+    "TemporalProximity",
+    "Citation",
+    "CoReference",
+    "Causal",
+};
+
+dictionary NodeMetadata {
+    string? source_path;
+    string? language;
+    u64? duration_ms;
+    sequence<string> tags;
+    string? author;
+};
+
+dictionary ThoughtNode {
+    string id;
+    NodeKind kind;
+    string title;
+    string content;
+    sequence<f32> embedding;
+    NodeMetadata metadata;
+    i64 created_at;
+    i64 updated_at;
+    u64 version;
+};
+
+dictionary ThoughtEdge {
+    string id;
+    string source;
+    string target;
+    EdgeKind kind;
+    f32 weight;
+    i64 created_at;
+};
+
+dictionary SearchResult {
+    ThoughtNode node;
+    f32 score;
+    f32 vector_similarity;
+    f32 bm25_score;
+};
+
+dictionary LayoutPos {
+    string node_id;
+    f32 x;
+    f32 y;
+    f32 z;
+};
+
+dictionary Citation {
+    string node_id;
+    string title;
+    NodeKind kind;
+    string excerpt;
+    f32 relevance;
+};
+
+dictionary AiResponse {
+    string answer;
+    sequence<Citation> citations;
+    f32 confidence;
+};
+
+dictionary SyncStatus {
+    u32 connected_peers;
+    u32 synced_count;
+    u32 pending_count;
+    u32 conflict_count;
+    i64 last_sync_ms;
+};
+
+interface LuminaEngine {
+    [Throws=LuminaError]
+    constructor(string db_path);
+
+    [Throws=LuminaError]
+    sequence<SearchResult> search(string query, u32 limit);
+
+    [Throws=LuminaError]
+    ThoughtNode? get_node(string id);
+
+    [Throws=LuminaError]
+    sequence<ThoughtEdge> get_neighbors(string id, u32 depth);
+
+    [Throws=LuminaError]
+    sequence<LayoutPos> compute_layout(sequence<string> node_ids);
+
+    [Throws=LuminaError]
+    AiResponse ask(string question, sequence<string> context_node_ids);
+
+    [Throws=LuminaError]
+    SyncStatus get_sync_status();
+};

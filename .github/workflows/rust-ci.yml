@@ -1,0 +1,43 @@
+name: Rust Core CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Cache cargo
+        uses: actions/cache@v4
+        with:
+          path: ~/.cargo
+          key: cargo-${{ runner.os }}-${{ hashFiles('**/Cargo.lock') }}
+      - name: Build core
+        run: cargo build --workspace --release
+      - name: Test core
+        run: cargo test --workspace
+      - name: Clippy
+        run: cargo clippy --workspace -- -D warnings
+      - name: Format check
+        run: cargo fmt --check --workspace
+
+  uniffi:
+    runs-on: macos-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build release library
+        run: cargo build --workspace --release
+      - name: Generate Swift bindings
+        run: |
+          cd core
+          cargo run --bin uniffi-bindgen generate --library ../target/release/liblumina.dylib --language swift --out-dir ../ios/Lumina/Core/Generated
+      - name: Generate Kotlin bindings
+        run: |
+          cd core
+          cargo run --bin uniffi-bindgen generate --library ../target/release/liblumina.dylib --language kotlin --out-dir ../android/lumina_flutter/android/app/src/main/kotlin

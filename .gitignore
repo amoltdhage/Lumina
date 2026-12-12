@@ -1,0 +1,26 @@
+# macOS / Xcode
+.DS_Store
+*.xcuserdatad
+*.xcworkspace/xcuserdata/
+DerivedData/
+.build/
+.swiftpm/
+
+# Rust
+target/
+**/*.rs.bk
+Cargo.lock
+
+# Flutter / Android
+android/lumina_flutter/.dart_tool/
+android/lumina_flutter/.packages
+android/lumina_flutter/build/
+android/lumina_flutter/.flutter-plugins*
+android/lumina_flutter/ios/Pods/
+
+# Local databases & models
+*.db
+*.db-shm
+*.db-wal
+*.gguf
+*.onnx
