@@ -67,10 +67,22 @@ struct SyncView: View {
                                     store.triggerSyncNow()
                                 }
 
-                                NeuralPillButton(title: "E2E Keys", icon: "key.fill", gradient: .axonBlue) {
+                                NeuralPillButton(
+                                    title: connection.isBonjourActive ? "LAN Live" : "Scan LAN",
+                                    icon: "dot.radiowaves.left.and.right",
+                                    gradient: .dendriteViolet
+                                ) {
+                                    connection.toggleBonjourDiscovery()
+                                }
+
+                                NeuralPillButton(title: "Keys", icon: "key.fill", gradient: .axonBlue) {
                                     connection.showKeysSheet = true
                                 }
                             }
+
+                            Text("Lamport Vector Clock: \(store.vectorClock.totalOperations) ops · LAN peers: \(connection.discoveredLanServices.count)")
+                                .font(LuminaTheme.Typography.micro)
+                                .foregroundStyle(Color.thoughtMuted)
                         }
                     }
 

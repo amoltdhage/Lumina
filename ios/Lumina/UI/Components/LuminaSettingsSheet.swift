@@ -36,7 +36,13 @@ struct LuminaSettingsSheet: View {
                     LabeledContent("Total Nodes", value: "\(store.nodes.count)")
                     LabeledContent("Semantic Edges", value: "\(store.edges.count)")
                     LabeledContent("Active Branch", value: store.activeBranchId)
+                    LabeledContent("Vector Clock", value: "\(store.vectorClock.totalOperations) ops")
                     LabeledContent("Engine Bridge", value: RustBridge.shared.backendDescription)
+
+                    Button("Replay Spatial Onboarding") {
+                        UserDefaults.standard.set(false, forKey: "lumina.hasCompletedOnboarding")
+                        dismiss()
+                    }
 
                     Button("Restore Curated Demo Brain", role: .destructive) {
                         luminaImpact(.medium)

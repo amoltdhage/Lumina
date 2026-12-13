@@ -77,6 +77,8 @@
 		A20000000000000000000022 /* PeerConnection.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000022 /* PeerConnection.swift */; };
 		A10000000000000000000023 /* SyncView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000023 /* SyncView.swift */; };
 		A20000000000000000000023 /* SyncView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000023 /* SyncView.swift */; };
+		A10000000000000000000024 /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000024 /* OnboardingView.swift */; };
+		A20000000000000000000024 /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000024 /* OnboardingView.swift */; };
 		A1000000000000000000005A /* GraphLayout.metal in Resources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000005A /* GraphLayout.metal */; };
 		A2000000000000000000005A /* GraphLayout.metal in Resources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000005A /* GraphLayout.metal */; };
 		A1000000000000000000005B /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000005B /* Assets.xcassets */; };
@@ -133,6 +135,7 @@
 		B10000000000000000000021 /* TemporalLobeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Lumina/Features/Temporal/TemporalLobeView.swift"; sourceTree = "<group>"; };
 		B10000000000000000000022 /* PeerConnection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Lumina/Features/Sync/PeerConnection.swift"; sourceTree = "<group>"; };
 		B10000000000000000000023 /* SyncView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Lumina/Features/Sync/SyncView.swift"; sourceTree = "<group>"; };
+		B10000000000000000000024 /* OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Lumina/Features/Onboarding/OnboardingView.swift"; sourceTree = "<group>"; };
 		B1000000000000000000005A /* GraphLayout.metal */ = {isa = PBXFileReference; explicitFileType = text; lastKnownFileType = text; path = "Lumina/Resources/Shaders/GraphLayout.metal"; sourceTree = "<group>"; };
 		B1000000000000000000005B /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Lumina/Resources/Assets.xcassets"; sourceTree = "<group>"; };
 		B1000000000000000000005C /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Lumina/Resources/Info.plist"; sourceTree = "<group>"; };
@@ -208,6 +211,7 @@
 				B10000000000000000000021 /* TemporalLobeView.swift */,
 				B10000000000000000000022 /* PeerConnection.swift */,
 				B10000000000000000000023 /* SyncView.swift */,
+				B10000000000000000000024 /* OnboardingView.swift */,
 				B1000000000000000000005A /* GraphLayout.metal */,
 				B1000000000000000000005B /* Assets.xcassets */,
 				B1000000000000000000005C /* Info.plist */,
@@ -383,6 +387,7 @@
 				A10000000000000000000021 /* TemporalLobeView.swift in Sources */,
 				A10000000000000000000022 /* PeerConnection.swift in Sources */,
 				A10000000000000000000023 /* SyncView.swift in Sources */,
+				A10000000000000000000024 /* OnboardingView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -425,6 +430,7 @@
 				A20000000000000000000021 /* TemporalLobeView.swift in Sources */,
 				A20000000000000000000022 /* PeerConnection.swift in Sources */,
 				A20000000000000000000023 /* SyncView.swift in Sources */,
+				A20000000000000000000024 /* OnboardingView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

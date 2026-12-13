@@ -26,6 +26,7 @@ struct LuminaApp: App {
 
 struct LuminaRootView: View {
     @EnvironmentObject private var appState: AppState
+    @AppStorage("lumina.hasCompletedOnboarding") private var hasCompletedOnboarding = false
 
     var body: some View {
         TabView(selection: $appState.selectedTab) {
@@ -69,6 +70,14 @@ struct LuminaRootView: View {
             LuminaSettingsSheet()
                 .environmentObject(appState)
                 .environmentObject(appState.store)
+        }
+        .fullScreenCover(isPresented: Binding(
+            get: { !hasCompletedOnboarding },
+            set: { if !$0 { hasCompletedOnboarding = true } }
+        )) {
+            OnboardingView {
+                hasCompletedOnboarding = true
+            }
         }
     }
 }

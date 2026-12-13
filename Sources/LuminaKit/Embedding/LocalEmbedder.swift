@@ -1,4 +1,8 @@
+import Accelerate
 import Foundation
+#if canImport(NaturalLanguage)
+import NaturalLanguage
+#endif
 
 /// On-device 384-dimensional normalized vector embedder (`bge-small-en-v1.5` compatible layout).
 /// Uses semantic concept projection + hashed n-gram features so related concepts cluster naturally
@@ -46,11 +50,9 @@ public struct LocalEmbedder: Sendable {
         var dot: Float = 0
         var magA: Float = 0
         var magB: Float = 0
-        for i in 0..<a.count {
-            dot += a[i] * b[i]
-            magA += a[i] * a[i]
-            magB += b[i] * b[i]
-        }
+        vDSP_dotpr(a, 1, b, 1, &dot, vDSP_Length(a.count))
+        vDSP_svesq(a, 1, &magA, vDSP_Length(a.count))
+        vDSP_svesq(b, 1, &magB, vDSP_Length(b.count))
         let denom = sqrt(magA) * sqrt(magB)
         guard denom > 0 else { return 0 }
         return min(max(dot / denom, -1), 1)

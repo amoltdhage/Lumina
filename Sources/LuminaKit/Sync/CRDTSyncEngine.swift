@@ -1,7 +1,58 @@
 import Foundation
 
+/// Lamport Vector Clock for conflict-free CRDT state tracking across peer devices.
+public struct VectorClock: Codable, Hashable, Sendable {
+    public private(set) var clocks: [String: UInt64]
+
+    public init(_ clocks: [String: UInt64] = [:]) {
+        self.clocks = clocks
+    }
+
+    public mutating func increment(actorId: String) {
+        clocks[actorId, default: 0] += 1
+    }
+
+    public mutating func merge(with other: VectorClock) {
+        for (actor, counter) in other.clocks {
+            clocks[actor] = max(clocks[actor, default: 0], counter)
+        }
+    }
+
+    public func merged(with other: VectorClock) -> VectorClock {
+        var copy = self
+        copy.merge(with: other)
+        return copy
+    }
+
+    public var totalOperations: UInt64 {
+        clocks.values.reduce(0, +)
+    }
+}
+
+public struct CRDTDeltaPacket: Codable, Sendable {
+    public let actorId: String
+    public let clock: VectorClock
+    public let updatedNodes: [ThoughtNode]
+    public let edges: [ThoughtEdge]
+    public let sentAt: Date
+
+    public init(
+        actorId: String,
+        clock: VectorClock,
+        updatedNodes: [ThoughtNode],
+        edges: [ThoughtEdge],
+        sentAt: Date = Date()
+    ) {
+        self.actorId = actorId
+        self.clock = clock
+        self.updatedNodes = updatedNodes
+        self.edges = edges
+        self.sentAt = sentAt
+    }
+}
+
 /// On-device CRDT peer mesh coordinator & conflict state machine.
-/// Visualizes Automerge / Yjs peer topology and deterministic merge outcomes.
+/// Visualizes Automerge / Yjs peer topology and deterministic LWW + VectorClock merge outcomes.
 public struct CRDTSyncEngine: Sendable {
     public init() {}
 

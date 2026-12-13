@@ -120,14 +120,22 @@ struct NodeDetailPanel: View {
             }
         }
         .sheet(isPresented: $showFullReader) {
-            NodeFullReaderSheet(node: node)
+            NodeFullReaderSheet(node: node, onDismissParent: onDismiss)
         }
     }
 }
 
 struct NodeFullReaderSheet: View {
     let node: ThoughtNode
+    var onDismissParent: (() -> Void)? = nil
+
+    @EnvironmentObject private var store: LuminaStore
     @Environment(\.dismiss) private var dismiss
+
+    @State private var isEditing = false
+    @State private var editedTitle = ""
+    @State private var editedContent = ""
+    @State private var editedTags = ""
 
     var body: some View {
         NavigationStack {
@@ -139,9 +147,15 @@ struct NodeFullReaderSheet: View {
                             Text(node.kind.displayName)
                                 .font(LuminaTheme.Typography.caption)
                                 .foregroundStyle(LuminaTheme.accentColor(for: node.kind))
-                            Text(node.title)
-                                .font(LuminaTheme.Typography.title)
-                                .foregroundStyle(Color.thoughtPrimary)
+                            if isEditing {
+                                TextField("Title", text: $editedTitle)
+                                    .font(LuminaTheme.Typography.headline)
+                                    .textFieldStyle(.roundedBorder)
+                            } else {
+                                Text(node.title)
+                                    .font(LuminaTheme.Typography.title)
+                                    .foregroundStyle(Color.thoughtPrimary)
+                            }
                         }
                     }
 
@@ -152,10 +166,20 @@ struct NodeFullReaderSheet: View {
                     }
 
                     GlassCard {
-                        Text(node.content)
-                            .font(LuminaTheme.Typography.body)
-                            .foregroundStyle(Color.thoughtPrimary)
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                        if isEditing {
+                            VStack(alignment: .leading, spacing: 10) {
+                                TextEditor(text: $editedContent)
+                                    .frame(minHeight: 160)
+                                TextField("Comma-separated tags", text: $editedTags)
+                                    .font(LuminaTheme.Typography.caption)
+                                    .textFieldStyle(.roundedBorder)
+                            }
+                        } else {
+                            Text(node.content)
+                                .font(LuminaTheme.Typography.body)
+                                .foregroundStyle(Color.thoughtPrimary)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
                     }
 
                     GlassCard {
@@ -175,12 +199,44 @@ struct NodeFullReaderSheet: View {
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
+
+                    Button(role: .destructive) {
+                        luminaImpact(.heavy)
+                        store.deleteNode(id: node.id)
+                        dismiss()
+                        onDismissParent?()
+                    } label: {
+                        Label("Delete Node from Graph", systemImage: "trash")
+                            .font(LuminaTheme.Typography.subheadline)
+                            .foregroundStyle(Color.glutamateRed)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 12)
+                            .background(Color.glutamateRed.opacity(0.12), in: RoundedRectangle(cornerRadius: 14))
+                    }
+                    .buttonStyle(.plain)
                 }
                 .padding()
             }
             .background(Color.voidCanvas.ignoresSafeArea())
             .navigationTitle("Thought Node")
+            .onAppear {
+                editedTitle = node.title
+                editedContent = node.content
+                editedTags = node.metadata.tags.joined(separator: ", ")
+            }
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button(isEditing ? "Save" : "Edit") {
+                        if isEditing {
+                            let parsedTags = editedTags
+                                .split(separator: ",")
+                                .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                                .filter { !$0.isEmpty }
+                            store.updateNode(id: node.id, title: editedTitle, content: editedContent, tags: parsedTags)
+                        }
+                        isEditing.toggle()
+                    }
+                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }
                 }

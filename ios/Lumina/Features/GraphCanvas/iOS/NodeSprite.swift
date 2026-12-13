@@ -62,12 +62,14 @@ final class NodeSprite: SCNNode {
         fatalError("init(coder:) has not been implemented")
     }
 
-    func setFocused(_ focused: Bool) {
-        let targetScale: Float = focused ? 1.25 : 1.0
+    func setFocused(_ focused: Bool, isNeighbor: Bool = false, hasActiveFocus: Bool = false) {
+        let targetScale: Float = focused ? 1.28 : (isNeighbor ? 1.08 : 1.0)
+        let targetOpacity: CGFloat = (!hasActiveFocus || focused || isNeighbor) ? 1.0 : 0.34
         SCNTransaction.begin()
         SCNTransaction.animationDuration = 0.22
         scale = SCNVector3(targetScale, targetScale, targetScale)
-        auraSphere.firstMaterial?.emission.intensity = focused ? 1.8 : 0.8
+        opacity = targetOpacity
+        auraSphere.firstMaterial?.emission.intensity = focused ? 2.0 : (isNeighbor ? 1.2 : 0.7)
         SCNTransaction.commit()
     }
 }

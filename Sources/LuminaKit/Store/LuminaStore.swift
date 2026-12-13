@@ -9,6 +9,7 @@ public final class LuminaStore: ObservableObject {
     @Published public private(set) var conflicts: [SyncConflict] = []
     @Published public private(set) var branches: [GraphBranch] = []
     @Published public var activeBranchId: String = "main"
+    @Published public private(set) var vectorClock = VectorClock(["local-device": 1])
 
     private let embedder = LocalEmbedder()
     private let searchEngine = HybridSearchEngine()
@@ -17,15 +18,28 @@ public final class LuminaStore: ObservableObject {
     private let crdtEngine = CRDTSyncEngine()
     private let layoutEngine = ForceLayoutEngine()
     private let storageURL: URL?
+    private let sqliteStore: SQLiteGraphStore?
+    private let localActorId = "local-device"
 
     public init(storageURL: URL? = nil, seedDemoIfEmpty: Bool = true) {
         self.storageURL = storageURL
-        if let storageURL, let loaded = Self.loadFromDisk(at: storageURL), !loaded.nodes.isEmpty {
+        if let storageURL, ["sqlite", "db"].contains(storageURL.pathExtension.lowercased()) {
+            self.sqliteStore = try? SQLiteGraphStore(databaseURL: storageURL)
+        } else {
+            self.sqliteStore = nil
+        }
+
+        if let sqliteStore, let loaded = try? sqliteStore.loadAll(), !loaded.nodes.isEmpty {
+            self.nodes = loaded.nodes
+            self.edges = loaded.edges
+            self.branches = loaded.branches.isEmpty ? [Self.defaultMainBranch()] : loaded.branches
+        } else if let storageURL, self.sqliteStore == nil, let loaded = Self.loadFromDisk(at: storageURL), !loaded.nodes.isEmpty {
             self.nodes = loaded.nodes
             self.edges = loaded.edges
             self.branches = loaded.branches.isEmpty ? [Self.defaultMainBranch()] : loaded.branches
         } else if seedDemoIfEmpty {
             seedDemoBrain()
+            persist()
         }
         self.peers = crdtEngine.defaultPeers(nodeCount: nodes.count)
         self.conflicts = Self.seedDemoConflicts(from: nodes)
@@ -36,7 +50,7 @@ public final class LuminaStore: ObservableObject {
             ?? FileManager.default.temporaryDirectory
         let dir = support.appendingPathComponent("LuminaVault", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        return dir.appendingPathComponent("lumina_graph.json")
+        return dir.appendingPathComponent("lumina_graph.sqlite")
     }
 
     public func search(_ query: String, kinds: Set<NodeKind> = Set(NodeKind.allCases), cutoffDate: Date? = nil, limit: Int = 20) -> [SearchResult] {
@@ -68,9 +82,59 @@ public final class LuminaStore: ObservableObject {
         )
         nodes.insert(built.node, at: 0)
         edges.append(contentsOf: built.edges)
+        vectorClock.increment(actorId: localActorId)
         markPendingSync()
         persist()
         return built.node
+    }
+
+    public func updateNode(id: String, title: String, content: String, tags: [String]) {
+        guard let idx = nodes.firstIndex(where: { $0.id == id }) else { return }
+        nodes[idx].title = title
+        nodes[idx].content = content
+        nodes[idx].metadata.tags = tags
+        nodes[idx].embedding = embedder.embed("\(title)\n\(content)\n\(tags.joined(separator: " "))")
+        nodes[idx].updatedAt = Date()
+        nodes[idx].version += 1
+        vectorClock.increment(actorId: localActorId)
+        markPendingSync()
+        persist()
+    }
+
+    public func deleteNode(id: String) {
+        nodes.removeAll { $0.id == id }
+        edges.removeAll { $0.source == id || $0.target == id }
+        conflicts.removeAll { $0.nodeId == id }
+        try? sqliteStore?.deleteNode(id: id)
+        vectorClock.increment(actorId: localActorId)
+        persist()
+    }
+
+    public func exportCRDTDelta() -> CRDTDeltaPacket {
+        CRDTDeltaPacket(
+            actorId: localActorId,
+            clock: vectorClock,
+            updatedNodes: nodes,
+            edges: edges
+        )
+    }
+
+    public func mergeCRDTDelta(_ packet: CRDTDeltaPacket) {
+        vectorClock.merge(with: packet.clock)
+        for remoteNode in packet.updatedNodes {
+            if let idx = nodes.firstIndex(where: { $0.id == remoteNode.id }) {
+                if remoteNode.version > nodes[idx].version || remoteNode.updatedAt > nodes[idx].updatedAt {
+                    nodes[idx] = remoteNode
+                }
+            } else {
+                nodes.append(remoteNode)
+            }
+        }
+        let existingEdgeIds = Set(edges.map(\.id))
+        for remoteEdge in packet.edges where !existingEdgeIds.contains(remoteEdge.id) {
+            edges.append(remoteEdge)
+        }
+        persist()
     }
 
     public func linkNodes(sourceId: String, targetId: String, kind: EdgeKind = .explicitLink, weight: Float = 0.88) {
@@ -194,6 +258,13 @@ public final class LuminaStore: ObservableObject {
     }
 
     private func persist() {
+        if let sqliteStore {
+            try? sqliteStore.clearAll()
+            for branch in branches { try? sqliteStore.upsertBranch(branch) }
+            for node in nodes { try? sqliteStore.upsertNode(node) }
+            for edge in edges { try? sqliteStore.upsertEdge(edge) }
+            return
+        }
         guard let storageURL else { return }
         let snapshot = PersistedGraph(nodes: nodes, edges: edges, branches: branches)
         if let data = try? JSONEncoder().encode(snapshot) {

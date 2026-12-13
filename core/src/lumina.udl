@@ -103,6 +103,15 @@ interface LuminaEngine {
     constructor(string db_path);
 
     [Throws=LuminaError]
+    void upsert_node(ThoughtNode node);
+
+    [Throws=LuminaError]
+    boolean delete_node(string id);
+
+    [Throws=LuminaError]
+    void add_edge(ThoughtEdge edge);
+
+    [Throws=LuminaError]
     sequence<SearchResult> search(string query, u32 limit);
 
     [Throws=LuminaError]
